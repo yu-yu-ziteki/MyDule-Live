@@ -2,7 +2,7 @@
   "name": "マイジュール Live",
   "short_name": "マイジュール",
   "description": "カスタムYouTubeスケジュール（LIVE・予定）",
-  "start_url": "/MyDule-Live//MyDule-Live/",
+  "start_url": "/MyDule-Live/",
   "scope": "/MyDule-Live/",
   "display": "standalone",
   "background_color": "#0B1220",
