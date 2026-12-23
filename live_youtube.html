@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>マイジュール Live - カスタムYouTubeスケジュール</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            holo: {
+              DEFAULT: '#28C8F0',
+              dark: '#14A3C7',
+              light: '#64D9F7',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+    body { font-family: 'Noto Sans JP', sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-[#0B1220] dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/85 dark:bg-[#0F172A]/85 border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-holo to-sky-600 flex items-center justify-center shadow-lg shadow-holo/20 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="font-black text-lg tracking-tight leading-none truncate">
+            マイジュール <span class="text-holo">Live</span>
+          </h1>
+          <p id="lastUpdatedText" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 truncate">
+            未取得
+          </p>
+        </div>
+      </div>
+
+      <div class="hidden md:flex flex-1 max-w-md mx-2">
+        <div class="relative w-full">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+          </svg>
+          <input id="searchInput" type="text" placeholder="タイトルやチャンネル名で検索..."
+            class="w-full pl-9 pr-3 py-2 text-sm rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-holo focus:bg-white dark:focus:bg-slate-900 outline-none transition" />
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="refreshBtn"
+          class="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
+          <svg id="refreshIcon" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span id="refreshBtnText" class="hidden sm:inline">最新を取得</span>
+        </button>
+
+        <button id="openManageBtn"
+          class="flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-holo hover:bg-holo-dark active:scale-95 text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+          </svg>
+          <span class="hidden sm:inline">チャンネル管理</span>
+        </button>
+
+        <button id="themeToggleBtn" title="テーマ切り替え"
+          class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
+          <svg id="sunIcon" class="w-4 h-4 text-amber-400 hidden dark:block" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1a1 1 0 11-2 0V3a1 1 0 011-1zm4 8a4 4 0 11-8 0 4 4 0 018 0zm-.464 4.95l.707.707a1 1 0 001.414-1.414l-.707-.707a1 1 0 00-1.414 1.414zm2.12-10.607a1 1 0 010 1.414l-.706.707a1 1 0 11-1.414-1.414l.707-.707a1 1 0 011.414 0zM17 11a1 1 0 100-2h-1a1 1 0 100 2h1zm-7 4a1 1 0 011 1v1a1 1 0 11-2 0v-1a1 1 0 011-1zM5.05 6.464A1 1 0 106.465 5.05l-.708-.707a1 1 0 00-1.414 1.414l.707.707zm1.414 8.486l-.707.707a1 1 0 01-1.414-1.414l.707-.707a1 1 0 011.414 1.414zM4 11a1 1 0 100-2H3a1 1 0 000 2h1z" clip-rule="evenodd" />
+          </svg>
+          <svg id="moonIcon" class="w-4 h-4 text-slate-600 block dark:hidden" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Search -->
+    <div class="md:hidden px-4 pb-3">
+      <input id="searchInputMobile" type="text" placeholder="タイトルやチャンネル名で検索..."
+        class="w-full px-3.5 py-2 text-sm rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-holo outline-none" />
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Error Banner -->
+    <div id="errorBanner" class="hidden rounded-2xl border border-rose-500/40 bg-rose-500/10 p-4 flex items-start gap-3">
+      <svg class="w-5 h-5 text-rose-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+      <div class="flex-1 text-sm">
+        <p id="errorTitle" class="font-bold text-rose-500 dark:text-rose-400">エラーが発生しました</p>
+        <p id="errorDetail" class="text-slate-700 dark:text-slate-300 mt-0.5"></p>
+      </div>
+      <button id="dismissErrorBtn" class="text-xs text-slate-400 hover:text-slate-200 cursor-pointer">閉じる</button>
+    </div>
+
+    <!-- Filters Bar -->
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Status Tabs (終了枠なし) -->
+        <div class="inline-flex p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60">
+          <button data-status="all" class="status-tab px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer">すべて</button>
+          <button data-status="live" class="status-tab px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer">LIVE</button>
+          <button data-status="upcoming" class="status-tab px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer">予定</button>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs">
+          <span id="apiStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            APIキー未設定
+          </span>
+          <span id="quotaHintBadge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-medium bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+            1回あたり約 - ユニット
+          </span>
+          <span id="resultCount" class="text-slate-500 dark:text-slate-400 font-medium">表示中: 0件</span>
+        </div>
+      </div>
+
+      <!-- Channel Filter Chips -->
+      <div id="channelFilterChips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+    </section>
+
+    <!-- Onboarding Card (When no API key) -->
+    <section id="onboardingCard" class="hidden rounded-2xl border border-holo/30 bg-white dark:bg-[#111C31] p-6 sm:p-8 shadow-sm">
+      <div class="max-w-2xl space-y-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-holo/15 text-holo text-xs font-bold">
+          LIVE・配信予定 専用モード（クォータ節約版）
+        </div>
+        <h2 class="text-xl sm:text-2xl font-black">YouTube Data API v3 キーを設定してください</h2>
+        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+          選択したチャンネルの「LIVE（配信中）」と「予定（予約枠）」のみを取得して表示します。終了枠を取得しないため、無料枠（1日10,000ユニット）を大幅に節約できます。
+        </p>
+        <ol class="list-decimal list-inside text-sm space-y-1.5 text-slate-700 dark:text-slate-300">
+          <li>Google Cloud Consoleで <strong>YouTube Data API v3</strong> を有効化し、APIキーを作成</li>
+          <li>下のボタンから「API設定」タブを開いてキーを保存</li>
+          <li>ヘッダーの <strong>「最新を取得」</strong> ボタンをクリック</li>
+        </ol>
+        <div class="pt-2">
+          <button id="openApiSettingsBtn" class="px-5 py-2.5 rounded-xl bg-holo hover:bg-holo-dark text-white font-bold text-sm transition cursor-pointer">
+            APIキーを設定する
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Schedule Timeline -->
+    <section id="scheduleContainer" class="space-y-7"></section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-12 text-center space-y-3">
+      <p class="text-base font-bold text-slate-700 dark:text-slate-200">該当する配信中・配信予定はありません</p>
+      <p class="text-sm text-slate-500 dark:text-slate-400">条件をリセットするか、右上の「最新を取得」ボタンで最新情報を読み込んでみてください。</p>
+      <button id="resetFilterBtn" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-bold transition cursor-pointer">
+        フィルタをリセット
+      </button>
+    </div>
+  </main>
+
+  <!-- Manage Modal -->
+  <div id="manageModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+    <div class="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h2 class="font-black text-lg">チャンネル管理・API設定</h2>
+        <button id="closeManageModalBtn" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="px-5 pt-3 border-b border-slate-200 dark:border-slate-800 flex gap-2">
+        <button id="tabChannelsBtn" class="px-4 py-2 text-sm font-bold border-b-2 transition cursor-pointer">チャンネル選択</button>
+        <button id="tabApiBtn" class="px-4 py-2 text-sm font-bold border-b-2 transition cursor-pointer">API設定（節約）</button>
+      </div>
+
+      <!-- Tab: Channels -->
+      <div id="tabChannelsPanel" class="p-5 overflow-y-auto space-y-5 flex-1">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <p class="text-xs text-slate-500 dark:text-slate-400">チェックを入れたチャンネルだけを取得・表示します。</p>
+          <div class="flex gap-2">
+            <button id="selectAllBtn" class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold cursor-pointer">すべて選択</button>
+            <button id="deselectAllBtn" class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold cursor-pointer">すべて解除</button>
+          </div>
+        </div>
+
+        <div id="channelManageList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+        <!-- Add Custom Channel -->
+        <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3">
+          <h3 class="text-sm font-bold">新しいチャンネルを追加</h3>
+          <form id="addChannelForm" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <input id="newChName" type="text" required placeholder="名前（例：宝鐘マリン）"
+              class="sm:col-span-4 px-3 py-2 text-sm rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-holo outline-none" />
+            <input id="newChId" type="text" required placeholder="チャンネルID（UC...）"
+              class="sm:col-span-5 px-3 py-2 text-sm rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-holo outline-none" />
+            <input id="newChColor" type="color" value="#28C8F0"
+              class="sm:col-span-1 h-10 w-full rounded-xl bg-slate-100 dark:bg-slate-800 p-1 cursor-pointer" />
+            <button type="submit" class="sm:col-span-2 px-4 py-2 rounded-xl bg-holo hover:bg-holo-dark text-white text-sm font-bold cursor-pointer">
+              追加
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Tab: API Settings -->
+      <div id="tabApiPanel" class="p-5 overflow-y-auto space-y-5 flex-1 hidden">
+        <div class="space-y-2">
+          <label class="text-sm font-bold block">YouTube Data API v3 キー</label>
+          <div class="flex gap-2">
+            <input id="apiKeyInput" type="password" placeholder="AIzaSy..."
+              class="flex-1 px-3.5 py-2.5 text-sm rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-holo outline-none font-mono" />
+            <button id="toggleApiKeyVisBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-xs font-bold cursor-pointer">
+              表示
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            ※キーはお使いのブラウザ（localStorage）にのみ保存され、外部サーバーには送信されません。
+          </p>
+        </div>
+
+        <div class="space-y-2">
+          <label class="text-sm font-bold block">取得するステータス（終了枠なし）</label>
+          <div class="flex flex-wrap gap-3">
+            <label class="inline-flex items-center gap-2 text-sm bg-slate-100 dark:bg-slate-800/80 px-3 py-2 rounded-xl cursor-pointer">
+              <input id="fetchLiveCheckbox" type="checkbox" class="accent-holo w-4 h-4" />
+              LIVE（配信中）
+            </label>
+            <label class="inline-flex items-center gap-2 text-sm bg-slate-100 dark:bg-slate-800/80 px-3 py-2 rounded-xl cursor-pointer">
+              <input id="fetchUpcomingCheckbox" type="checkbox" class="accent-holo w-4 h-4" />
+              予定（予約枠）
+            </label>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <label class="text-sm font-bold block">1チャンネルあたりの最大取得件数（種類ごと）</label>
+          <select id="maxResultsSelect" class="px-3.5 py-2 text-sm rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-holo outline-none">
+            <option value="3">3件（節約）</option>
+            <option value="5">5件（バランス）</option>
+            <option value="10">10件（多め）</option>
+          </select>
+        </div>
+
+        <!-- Quota Estimator -->
+        <div class="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-1">
+          <p class="text-xs font-bold text-emerald-600 dark:text-emerald-400">クォータ消費の目安</p>
+          <p id="quotaEstimateDetail" class="text-sm text-slate-700 dark:text-slate-200"></p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400">
+            ※上部のチップで特定の推し1人を選んでいる状態で「最新を取得」を押すと、その1人分だけ取得して消費をさらに抑えられます。
+          </p>
+        </div>
+
+        <div class="flex items-center justify-between pt-2">
+          <button id="clearCacheBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold text-rose-500 hover:bg-rose-500/10 cursor-pointer">
+            キャッシュをクリア
+          </button>
+          <button id="saveApiSettingsBtn" type="button" class="px-5 py-2.5 rounded-xl bg-holo hover:bg-holo-dark text-white text-sm font-bold cursor-pointer">
+            設定を保存
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stream Detail Modal -->
+  <div id="streamModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+      <div class="relative aspect-video bg-black">
+        <img id="modalThumb" src="" alt="" class="w-full h-full object-cover" />
+        <span id="modalBadge" class="absolute top-3 left-3 px-2.5 py-1 rounded-md text-xs font-black"></span>
+        <button id="closeStreamModalBtn" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-black/80 cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div class="flex items-center gap-2 text-xs font-bold">
+          <span id="modalChDot" class="w-2.5 h-2.5 rounded-full"></span>
+          <span id="modalChName"></span>
+          <span id="modalTime" class="text-slate-500 dark:text-slate-400 ml-auto"></span>
+        </div>
+        <h3 id="modalTitle" class="font-bold text-base leading-snug"></h3>
+        <div id="modalMeta" class="text-xs text-slate-500 dark:text-slate-400"></div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button id="closeStreamModalBtn2" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-xs font-bold cursor-pointer">閉じる</button>
+          <a id="modalWatchLink" href="#" target="_blank" rel="noopener noreferrer"
+            class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold flex items-center gap-1.5">
+            YouTubeで開く
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 text-xs font-bold shadow-xl opacity-0 pointer-events-none transition-all duration-200"></div>
+
+  <script>
+const PRESET_CHANNELS = [
+      { id: 'UCLIpj4TmXviSTNE_U5WG_Ug', name: '海月雲ろあ', color: '#60A5FA', selected: true },
+      { id: 'UCrV1Hf5r8P148idjoSfrGEQ', name: '結城さくな', color: '#F472B6', selected: true },
+      { id: 'UClS3cnIUM9yzsBPQzeyX_8Q', name: '天晴ひなた', color: '#FEF08A', selected: true },
+      { id: 'UCBEdGV537X2NTkiwz54DTnA', name: '雨海ルカ', color: '#2563EB', selected: true },
+      { id: 'UCt30jJgChL8qeT9VPadidSw', name: 'しぐれうい', color: '#FCD34D', selected: true },
+    ];
+
+const STORAGE_KEYS = {
+      channels: 'mydule_live_channels_v3',
+      apiConfig: 'mydule_live_api_v2',
+      cache: 'mydule_live_cache_v2',
+      theme: 'mydule_live_theme_v2',
+    };
+
+    let state = {
+      channels: [],
+      apiConfig: {
+        apiKey: '',
+        fetchLive: true,
+        fetchUpcoming: true,
+        maxResults: 5,
+      },
+      streams: [],
+      lastUpdated: null,
+      statusFilter: 'all',
+      channelFilter: 'all',
+      searchQuery: '',
+      isFetching: false,
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initTheme();
+      setupEventListeners();
+      renderAll();
+    });
+
+    function loadState() {
+      try {
+        const savedCh = JSON.parse(localStorage.getItem(STORAGE_KEYS.channels));
+        state.channels = Array.isArray(savedCh) && savedCh.length ? savedCh : structuredClone(PRESET_CHANNELS);
+      } catch {
+        state.channels = structuredClone(PRESET_CHANNELS);
+      }
+
+      try {
+        const savedApi = JSON.parse(localStorage.getItem(STORAGE_KEYS.apiConfig));
+        if (savedApi) state.apiConfig = { ...state.apiConfig, ...savedApi };
+      } catch {}
+
+      try {
+        const savedCache = JSON.parse(localStorage.getItem(STORAGE_KEYS.cache));
+        if (savedCache && Array.isArray(savedCache.streams)) {
+          // 終了枠がキャッシュに残っていても除外する
+          state.streams = savedCache.streams.filter(s => s.status === 'live' || s.status === 'upcoming');
+          state.lastUpdated = savedCache.lastUpdated || null;
+        }
+      } catch {}
+    }
+
+    function saveChannels() {
+      localStorage.setItem(STORAGE_KEYS.channels, JSON.stringify(state.channels));
+    }
+
+    function saveApiConfig() {
+      localStorage.setItem(STORAGE_KEYS.apiConfig, JSON.stringify(state.apiConfig));
+    }
+
+    function saveCache() {
+      localStorage.setItem(STORAGE_KEYS.cache, JSON.stringify({
+        streams: state.streams,
+        lastUpdated: state.lastUpdated,
+      }));
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem(STORAGE_KEYS.theme);
+      if (saved === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEYS.theme, isDark ? 'dark' : 'light');
+    }
+
+    function setupEventListeners() {
+      document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
+      document.getElementById('openManageBtn').addEventListener('click', () => openManageModal('channels'));
+      document.getElementById('openApiSettingsBtn').addEventListener('click', () => openManageModal('api'));
+      document.getElementById('closeManageModalBtn').addEventListener('click', closeManageModal);
+      document.getElementById('manageModal').addEventListener('click', (e) => {
+        if (e.target.id === 'manageModal') closeManageModal();
+      });
+
+      document.getElementById('tabChannelsBtn').addEventListener('click', () => switchManageTab('channels'));
+      document.getElementById('tabApiBtn').addEventListener('click', () => switchManageTab('api'));
+
+      document.getElementById('selectAllBtn').addEventListener('click', () => {
+        state.channels.forEach(c => c.selected = true);
+        saveChannels();
+        renderAll();
+      });
+      document.getElementById('deselectAllBtn').addEventListener('click', () => {
+        state.channels.forEach(c => c.selected = false);
+        saveChannels();
+        renderAll();
+      });
+
+      document.getElementById('addChannelForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = document.getElementById('newChName').value.trim();
+        const id = document.getElementById('newChId').value.trim();
+        const color = document.getElementById('newChColor').value || '#28C8F0';
+        if (!name || !id) return;
+        if (state.channels.some(c => c.id === id)) {
+          showToast('そのチャンネルIDは既に登録されています');
+          return;
+        }
+        state.channels.push({ id, name, color, selected: true, custom: true });
+        saveChannels();
+        e.target.reset();
+        document.getElementById('newChColor').value = '#28C8F0';
+        renderAll();
+        showToast(`${name} を追加しました`);
+      });
+
+      document.getElementById('toggleApiKeyVisBtn').addEventListener('click', () => {
+        const input = document.getElementById('apiKeyInput');
+        const btn = document.getElementById('toggleApiKeyVisBtn');
+        if (input.type === 'password') {
+          input.type = 'text';
+          btn.textContent = '隠す';
+        } else {
+          input.type = 'password';
+          btn.textContent = '表示';
+        }
+      });
+
+      ['fetchLiveCheckbox', 'fetchUpcomingCheckbox', 'maxResultsSelect'].forEach(id => {
+        document.getElementById(id).addEventListener('change', updateQuotaEstimator);
+      });
+
+      document.getElementById('saveApiSettingsBtn').addEventListener('click', () => {
+        state.apiConfig.apiKey = document.getElementById('apiKeyInput').value.trim();
+        state.apiConfig.fetchLive = document.getElementById('fetchLiveCheckbox').checked;
+        state.apiConfig.fetchUpcoming = document.getElementById('fetchUpcomingCheckbox').checked;
+        state.apiConfig.maxResults = Number(document.getElementById('maxResultsSelect').value) || 5;
+        saveApiConfig();
+        renderAll();
+        showToast('API設定を保存しました');
+        closeManageModal();
+      });
+
+      document.getElementById('clearCacheBtn').addEventListener('click', () => {
+        state.streams = [];
+        state.lastUpdated = null;
+        localStorage.removeItem(STORAGE_KEYS.cache);
+        renderAll();
+        showToast('キャッシュをクリアしました');
+      });
+
+      document.getElementById('refreshBtn').addEventListener('click', fetchFromYouTube);
+      document.getElementById('dismissErrorBtn').addEventListener('click', () => {
+        document.getElementById('errorBanner').classList.add('hidden');
+      });
+
+      document.querySelectorAll('.status-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.statusFilter = btn.dataset.status;
+          renderAll();
+        });
+      });
+
+      const handleSearch = (val) => {
+        state.searchQuery = val.trim().toLowerCase();
+        renderSchedule();
+      };
+      document.getElementById('searchInput').addEventListener('input', (e) => {
+        document.getElementById('searchInputMobile').value = e.target.value;
+        handleSearch(e.target.value);
+      });
+      document.getElementById('searchInputMobile').addEventListener('input', (e) => {
+        document.getElementById('searchInput').value = e.target.value;
+        handleSearch(e.target.value);
+      });
+
+      document.getElementById('resetFilterBtn').addEventListener('click', resetFilters);
+      document.getElementById('closeStreamModalBtn').addEventListener('click', closeStreamModal);
+      document.getElementById('closeStreamModalBtn2').addEventListener('click', closeStreamModal);
+      document.getElementById('streamModal').addEventListener('click', (e) => {
+        if (e.target.id === 'streamModal') closeStreamModal();
+      });
+    }
+
+    function resetFilters() {
+      state.statusFilter = 'all';
+      state.channelFilter = 'all';
+      state.searchQuery = '';
+      document.getElementById('searchInput').value = '';
+      document.getElementById('searchInputMobile').value = '';
+      renderAll();
+    }
+
+    function getTargetChannelsForFetch() {
+      const selected = state.channels.filter(c => c.selected);
+      if (state.channelFilter !== 'all') {
+        const single = selected.filter(c => c.id === state.channelFilter);
+        if (single.length) return single;
+      }
+      return selected;
+    }
+
+    function calcEstimatedQuota(channelCount, fetchLive, fetchUpcoming) {
+      const types = (fetchLive ? 1 : 0) + (fetchUpcoming ? 1 : 0);
+      const searchUnits = channelCount * types * 100;
+      const videoUnits = channelCount > 0 && types > 0 ? Math.ceil((channelCount * types) / 10) : 0;
+      return searchUnits + videoUnits;
+    }
+
+    function updateQuotaEstimator() {
+      const selectedCount = state.channels.filter(c => c.selected).length;
+      const live = document.getElementById('fetchLiveCheckbox').checked;
+      const upcoming = document.getElementById('fetchUpcomingCheckbox').checked;
+      const est = calcEstimatedQuota(selectedCount, live, upcoming);
+      const perDay = est > 0 ? Math.floor(10000 / est) : 0;
+      const detail = document.getElementById('quotaEstimateDetail');
+      if (selectedCount === 0 || (!live && !upcoming)) {
+        detail.textContent = '取得対象のチャンネルまたはステータスが選択されていません。';
+      } else {
+        detail.textContent = `全${selectedCount}チャンネル一括更新で 約 ${est.toLocaleString()} ユニット（無料枠10,000で1日 約 ${perDay} 回更新可能）`;
+      }
+    }
+
+    async function fetchFromYouTube() {
+      if (state.isFetching) return;
+      const apiKey = state.apiConfig.apiKey.trim();
+      if (!apiKey) {
+        showError('APIキーが未設定です', '「チャンネル管理 → API設定」タブから YouTube Data API v3 キーを設定してください。');
+        openManageModal('api');
+        return;
+      }
+
+      const targets = getTargetChannelsForFetch();
+      if (!targets.length) {
+        showError('チャンネルが未選択です', '「チャンネル管理」から取得したいチャンネルにチェックを入れてください。');
+        return;
+      }
+
+      const eventTypes = [];
+      if (state.apiConfig.fetchLive) eventTypes.push('live');
+      if (state.apiConfig.fetchUpcoming) eventTypes.push('upcoming');
+      if (!eventTypes.length) {
+        showError('取得ステータスが未選択です', 'API設定タブで LIVE または 予定 にチェックを入れてください。');
+        return;
+      }
+
+      state.isFetching = true;
+      document.getElementById('errorBanner').classList.add('hidden');
+      const icon = document.getElementById('refreshIcon');
+      const text = document.getElementById('refreshBtnText');
+      icon.classList.add('animate-spin');
+      text.textContent = targets.length === 1 ? `${targets[0].name}を取得中...` : '取得中...';
+
+      try {
+        const videoIdsSet = new Set();
+        const chMap = new Map(state.channels.map(c => [c.id, c]));
+
+        for (const ch of targets) {
+          for (const eventType of eventTypes) {
+            const url = new URL('https://www.googleapis.com/youtube/v3/search');
+            url.searchParams.set('part', 'id');
+            url.searchParams.set('channelId', ch.id);
+            url.searchParams.set('type', 'video');
+            url.searchParams.set('eventType', eventType);
+            url.searchParams.set('maxResults', String(state.apiConfig.maxResults || 5));
+            url.searchParams.set('key', apiKey);
+
+            const res = await fetch(url);
+            const data = await res.json();
+            if (!res.ok) {
+              throw parseYouTubeError(data);
+            }
+            (data.items || []).forEach(item => {
+              if (item?.id?.videoId) videoIdsSet.add(item.id.videoId);
+            });
+          }
+        }
+
+        const videoIds = [...videoIdsSet];
+        const fetchedStreams = [];
+
+        for (let i = 0; i < videoIds.length; i += 50) {
+          const chunk = videoIds.slice(i, i + 50);
+          const url = new URL('https://www.googleapis.com/youtube/v3/videos');
+          url.searchParams.set('part', 'snippet,liveStreamingDetails');
+          url.searchParams.set('id', chunk.join(','));
+          url.searchParams.set('key', apiKey);
+
+          const res = await fetch(url);
+          const data = await res.json();
+          if (!res.ok) {
+            throw parseYouTubeError(data);
+          }
+
+          (data.items || []).forEach(v => {
+            const liveBroadcastContent = v.snippet?.liveBroadcastContent;
+            if (liveBroadcastContent !== 'live' && liveBroadcastContent !== 'upcoming') return;
+
+            const details = v.liveStreamingDetails || {};
+            const startTime = liveBroadcastContent === 'live'
+              ? (details.actualStartTime || details.scheduledStartTime || v.snippet?.publishedAt)
+              : (details.scheduledStartTime || v.snippet?.publishedAt);
+
+            const ch = chMap.get(v.snippet?.channelId);
+            fetchedStreams.push({
+              id: v.id,
+              channelId: v.snippet?.channelId,
+              channelName: ch ? ch.name : (v.snippet?.channelTitle || '不明'),
+              channelColor: ch ? ch.color : '#28C8F0',
+              title: v.snippet?.title || '',
+              thumbnail: v.snippet?.thumbnails?.high?.url || v.snippet?.thumbnails?.medium?.url || '',
+              status: liveBroadcastContent,
+              startTime,
+              concurrentViewers: details.concurrentViewers ? Number(details.concurrentViewers) : null,
+            });
+          });
+        }
+
+        // 単体更新の場合は他チャンネルのキャッシュを保持してマージ
+        if (targets.length === 1 && state.channelFilter !== 'all') {
+          const targetId = targets[0].id;
+          state.streams = [
+            ...state.streams.filter(s => s.channelId !== targetId),
+            ...fetchedStreams,
+          ];
+        } else {
+          state.streams = fetchedStreams;
+        }
+
+        state.lastUpdated = new Date().toISOString();
+        saveCache();
+        renderAll();
+        showToast(`${targets.length === 1 ? targets[0].name : '選択チャンネル'}を更新しました（${fetchedStreams.length}件）`);
+      } catch (err) {
+        showError(err.title || '取得に失敗しました', err.message || 'ネットワーク環境やAPIキーを確認してください。');
+      } finally {
+        state.isFetching = false;
+        icon.classList.remove('animate-spin');
+        updateRefreshButtonLabel();
+      }
+    }
+
+    function parseYouTubeError(data) {
+      const reason = data?.error?.errors?.[0]?.reason || '';
+      const rawMsg = data?.error?.message || '不明なエラー';
+      if (reason === 'quotaExceeded') {
+        return { title: 'APIの無料枠（クォータ）上限に達しました', message: '日本時間の16〜17時頃にリセットされます。' };
+      }
+      if (reason === 'keyInvalid') {
+        return { title: 'APIキーが無効です', message: 'キーのコピー漏れや余計なスペースがないか確認してください。' };
+      }
+      return { title: `YouTube APIエラー (${reason || 'Error'})`, message: rawMsg };
+    }
+
+    function showError(title, detail) {
+      document.getElementById('errorTitle').textContent = title;
+      document.getElementById('errorDetail').textContent = detail;
+      document.getElementById('errorBanner').classList.remove('hidden');
+    }
+
+    function updateRefreshButtonLabel() {
+      const text = document.getElementById('refreshBtnText');
+      if (state.isFetching) return;
+      if (state.channelFilter !== 'all') {
+        const ch = state.channels.find(c => c.id === state.channelFilter);
+        text.textContent = ch ? `${ch.name}のみ更新` : '最新を取得';
+      } else {
+        text.textContent = '最新を取得';
+      }
+    }
+
+    function renderAll() {
+      const hasKey = Boolean(state.apiConfig.apiKey.trim());
+      const badge = document.getElementById('apiStatusBadge');
+      if (hasKey) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>APIキー設定済';
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>APIキー未設定';
+      }
+
+      const targets = getTargetChannelsForFetch();
+      const est = calcEstimatedQuota(targets.length, state.apiConfig.fetchLive, state.apiConfig.fetchUpcoming);
+      document.getElementById('quotaHintBadge').textContent = `次回更新: 約${est.toLocaleString()}ユニット`;
+
+      document.getElementById('onboardingCard').classList.toggle('hidden', hasKey);
+
+      const lastText = document.getElementById('lastUpdatedText');
+      if (state.lastUpdated) {
+        const d = new Date(state.lastUpdated);
+        lastText.textContent = `最終更新 ${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+      } else {
+        lastText.textContent = '未取得';
+      }
+
+      document.querySelectorAll('.status-tab').forEach(btn => {
+        const active = btn.dataset.status === state.statusFilter;
+        btn.className = `status-tab px-4 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer ${
+          active
+            ? 'bg-holo text-white shadow-sm'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-white/60 dark:hover:bg-slate-700/60'
+        }`;
+      });
+
+      renderChannelFilterChips();
+      renderChannelManageList();
+      updateRefreshButtonLabel();
+      renderSchedule();
+    }
+
+    function renderChannelFilterChips() {
+      const container = document.getElementById('channelFilterChips');
+      const selected = state.channels.filter(c => c.selected);
+
+      const chips = [
+        `<button data-ch="all" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+          state.channelFilter === 'all'
+            ? 'bg-holo text-white shadow-sm'
+            : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+        }">すべて表示 (${selected.length})</button>`
+      ];
+
+      selected.forEach(ch => {
+        const active = state.channelFilter === ch.id;
+        chips.push(`
+          <button data-ch="${escapeHTML(ch.id)}" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition cursor-pointer ${
+            active
+              ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900 shadow-sm'
+              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-holo'
+          }">
+            <span class="w-2 h-2 rounded-full" style="background:${escapeHTML(ch.color)}"></span>
+            ${escapeHTML(ch.name)}
+          </button>
+        `);
+      });
+
+      container.innerHTML = chips.join('');
+      container.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.channelFilter = btn.dataset.ch;
+          renderAll();
+        });
+      });
+    }
+
+    function renderChannelManageList() {
+      const container = document.getElementById('channelManageList');
+      container.innerHTML = state.channels.map(ch => `
+        <div class="flex items-center gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60">
+          <input type="checkbox" data-id="${escapeHTML(ch.id)}" ${ch.selected ? 'checked' : ''} class="ch-toggle accent-holo w-4 h-4 cursor-pointer" />
+          <span class="w-3 h-3 rounded-full shrink-0" style="background:${escapeHTML(ch.color)}"></span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-bold truncate">${escapeHTML(ch.name)}</p>
+            <p class="text-[11px] text-slate-500 font-mono truncate">${escapeHTML(ch.id)}</p>
+          </div>
+          ${ch.custom ? `<button data-del="${escapeHTML(ch.id)}" class="ch-del text-xs text-rose-500 hover:underline cursor-pointer">削除</button>` : ''}
+        </div>
+      `).join('');
+
+      container.querySelectorAll('.ch-toggle').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          const ch = state.channels.find(c => c.id === e.target.dataset.id);
+          if (ch) ch.selected = e.target.checked;
+          if (state.channelFilter === e.target.dataset.id && !e.target.checked) {
+            state.channelFilter = 'all';
+          }
+          saveChannels();
+          renderAll();
+        });
+      });
+
+      container.querySelectorAll('.ch-del').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.del;
+          state.channels = state.channels.filter(c => c.id !== id);
+          if (state.channelFilter === id) state.channelFilter = 'all';
+          saveChannels();
+          renderAll();
+          showToast('チャンネルを削除しました');
+        });
+      });
+    }
+
+    function renderSchedule() {
+      const container = document.getElementById('scheduleContainer');
+      const empty = document.getElementById('emptyState');
+      const selectedIds = new Set(state.channels.filter(c => c.selected).map(c => c.id));
+
+      const filtered = state.streams.filter(s => {
+        if (!selectedIds.has(s.channelId)) return false;
+        if (state.channelFilter !== 'all' && s.channelId !== state.channelFilter) return false;
+        if (state.statusFilter !== 'all' && s.status !== state.statusFilter) return false;
+        if (state.searchQuery) {
+          const hay = `${s.title} ${s.channelName}`.toLowerCase();
+          if (!hay.includes(state.searchQuery)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('resultCount').textContent = `表示中: ${filtered.length}件`;
+
+      if (!filtered.length) {
+        container.innerHTML = '';
+        empty.classList.toggle('hidden', !state.apiConfig.apiKey.trim());
+        return;
+      }
+      empty.classList.add('hidden');
+
+      const lives = filtered.filter(s => s.status === 'live').sort((a, b) => (b.concurrentViewers || 0) - (a.concurrentViewers || 0));
+      const upcomings = filtered.filter(s => s.status === 'upcoming').sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
+
+      const sections = [];
+      if (lives.length) {
+        sections.push(`
+          <div class="space-y-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-1 h-5 rounded-full bg-rose-500"></span>
+              <h2 class="text-base sm:text-lg font-black text-rose-500 flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>
+                LIVE NOW
+              </h2>
+              <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400">${lives.length}件</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              ${lives.map(renderStreamCard).join('')}
+            </div>
+          </div>
+        `);
+      }
+
+      if (upcomings.length) {
+        const groups = new Map();
+        upcomings.forEach(s => {
+          const d = new Date(s.startTime);
+          const key = isNaN(d) ? '時刻未定' : `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:00〜`;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(s);
+        });
+
+        for (const [label, items] of groups.entries()) {
+          sections.push(`
+            <div class="space-y-3">
+              <div class="flex items-center gap-2.5">
+                <span class="w-1 h-5 rounded-full bg-holo"></span>
+                <h2 class="text-base sm:text-lg font-black">${escapeHTML(label)}</h2>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-holo/15 text-holo">${items.length}件</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                ${items.map(renderStreamCard).join('')}
+              </div>
+            </div>
+          `);
+        }
+      }
+
+      container.innerHTML = sections.join('');
+      container.querySelectorAll('.stream-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const stream = state.streams.find(s => s.id === card.dataset.id);
+          if (stream) openStreamModal(stream);
+        });
+      });
+    }
+
+    function renderStreamCard(s) {
+      const d = new Date(s.startTime);
+      const timeStr = isNaN(d) ? '' : `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+      const dateTimeStr = isNaN(d) ? '' : `${d.getMonth()+1}/${d.getDate()} ${timeStr}〜`;
+      const isLive = s.status === 'live';
+
+      return `
+        <article data-id="${escapeHTML(s.id)}" class="stream-card group rounded-2xl bg-white dark:bg-[#111C31] border ${
+          isLive ? 'border-rose-500/40' : 'border-slate-200 dark:border-slate-800'
+        } overflow-hidden shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition cursor-pointer flex flex-col">
+          <div class="relative aspect-video bg-slate-900 overflow-hidden">
+            <img src="${escapeHTML(s.thumbnail)}" alt="" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            ${isLive
+              ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-rose-600 text-white text-[10px] font-black tracking-wider">LIVE</span>`
+              : `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-holo text-white text-[10px] font-black">予定</span>`
+            }
+            ${timeStr ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-md bg-black/75 text-white text-[11px] font-bold">${timeStr}</span>` : ''}
+            ${isLive && s.concurrentViewers != null ? `<span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-black/75 text-white text-[11px] font-bold">👥 ${s.concurrentViewers.toLocaleString()}</span>` : ''}
+          </div>
+          <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+            <h3 class="text-xs sm:text-sm font-bold leading-snug line-clamp-2">${escapeHTML(s.title)}</h3>
+            <div class="flex items-center gap-2 text-[11px]">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${escapeHTML(s.channelColor)}"></span>
+              <span class="font-bold truncate">${escapeHTML(s.channelName)}</span>
+              <span class="text-slate-400 ml-auto shrink-0">${dateTimeStr}</span>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function openManageModal(tab = 'channels') {
+      document.getElementById('apiKeyInput').value = state.apiConfig.apiKey || '';
+      document.getElementById('fetchLiveCheckbox').checked = state.apiConfig.fetchLive;
+      document.getElementById('fetchUpcomingCheckbox').checked = state.apiConfig.fetchUpcoming;
+      document.getElementById('maxResultsSelect').value = String(state.apiConfig.maxResults || 5);
+      updateQuotaEstimator();
+      switchManageTab(tab);
+      const modal = document.getElementById('manageModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeManageModal() {
+      const modal = document.getElementById('manageModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function switchManageTab(tab) {
+      const isCh = tab === 'channels';
+      document.getElementById('tabChannelsPanel').classList.toggle('hidden', !isCh);
+      document.getElementById('tabApiPanel').classList.toggle('hidden', isCh);
+      document.getElementById('tabChannelsBtn').className = `px-4 py-2 text-sm font-bold border-b-2 transition cursor-pointer ${
+        isCh ? 'border-holo text-holo' : 'border-transparent text-slate-500'
+      }`;
+      document.getElementById('tabApiBtn').className = `px-4 py-2 text-sm font-bold border-b-2 transition cursor-pointer ${
+        !isCh ? 'border-holo text-holo' : 'border-transparent text-slate-500'
+      }`;
+    }
+
+    function openStreamModal(s) {
+      const d = new Date(s.startTime);
+      const timeStr = isNaN(d) ? '' : `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}〜`;
+      document.getElementById('modalThumb').src = s.thumbnail;
+      const badge = document.getElementById('modalBadge');
+      badge.textContent = s.status === 'live' ? 'LIVE' : '予定';
+      badge.className = `absolute top-3 left-3 px-2.5 py-1 rounded-md text-xs font-black text-white ${s.status === 'live' ? 'bg-rose-600' : 'bg-holo'}`;
+      document.getElementById('modalChDot').style.background = s.channelColor;
+      document.getElementById('modalChName').textContent = s.channelName;
+      document.getElementById('modalTime').textContent = timeStr;
+      document.getElementById('modalTitle').textContent = s.title;
+      document.getElementById('modalMeta').textContent =
+        s.status === 'live' && s.concurrentViewers != null
+          ? `同時視聴者数: ${s.concurrentViewers.toLocaleString()} 人`
+          : '';
+      document.getElementById('modalWatchLink').href = `https://www.youtube.com/watch?v=${encodeURIComponent(s.id)}`;
+      const modal = document.getElementById('streamModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeStreamModal() {
+      const modal = document.getElementById('streamModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'pointer-events-none');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('opacity-0', 'pointer-events-none');
+      }, 2600);
+    }
+  </script>
+</body>
+</html>
